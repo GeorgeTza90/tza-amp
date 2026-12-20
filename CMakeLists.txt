@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(GuitarChain VERSION 0.1.0)
+project(GuitarChain VERSION 0.2.0)
 
 include(FetchContent)
 FetchContent_Declare(JUCE
@@ -25,6 +25,17 @@ target_compile_definitions(GuitarChain PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
+
+# ASIO (μόνο Windows): ενεργοποιείται αυτόματα αν υπάρχει ο φάκελος asiosdk στη ρίζα του repo
+set(ASIO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/asiosdk")
+if(WIN32 AND EXISTS "${ASIO_DIR}/common/asio.h")
+    message(STATUS "ASIO SDK found - enabling ASIO")
+    target_compile_definitions(GuitarChain PUBLIC JUCE_ASIO=1)
+    target_include_directories(GuitarChain PUBLIC
+        "${ASIO_DIR}/common" "${ASIO_DIR}/host" "${ASIO_DIR}/host/pc")
+else()
+    message(STATUS "ASIO SDK not found - building without ASIO")
+endif()
 
 target_link_libraries(GuitarChain
     PRIVATE

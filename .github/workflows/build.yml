@@ -9,10 +9,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download ASIO SDK (optional)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip" -OutFile asio.zip
+          Expand-Archive asio.zip -DestinationPath asio_tmp
+          Move-Item (Get-ChildItem asio_tmp -Directory | Select-Object -First 1).FullName asiosdk
+
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build
+
       - name: Build
         run: cmake --build build --config Release
+
       - name: Upload
         uses: actions/upload-artifact@v4
         with:

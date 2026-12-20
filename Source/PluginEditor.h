@@ -1,23 +1,37 @@
 #pragma once
 #include "PluginProcessor.h"
+#include "UiComponents.h"
 
-// Προσωρινό GUI: μόνο για να δοκιμάσουμε το Layer 1. Το εικαστικό το φτιάχνουμε μετά.
 class GuitarChainEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit GuitarChainEditor (GuitarChainProcessor&);
-    ~GuitarChainEditor() override { stopTimer(); }
+    ~GuitarChainEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
 
 private:
+    static constexpr int numPages = 7;
+
+    void buildPages();
+    void showPage (int i);
+    void refreshIR();
+    void pickIR (int slot);
     void timerCallback() override;
 
     GuitarChainProcessor& proc;
-    juce::Slider gainKnob { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow };
-    juce::Label gainLabel { {}, "Input Gain" };
-    juce::Label tunerLabel;
-    juce::AudioProcessorValueTreeState::SliderAttachment gainAttach;
+    DarkLookAndFeel lnf;
+
+    std::array<std::unique_ptr<Page>, numPages> pages;
+    std::array<juce::TextButton, numPages> tabs;
+    std::array<juce::ToggleButton, numPages> enables;
+    std::vector<std::unique_ptr<APVTS::ButtonAttachment>> enableAttach;
+    int currentPage = 0;
+
+    TunerDisplay* tunerView = nullptr;
+    IRSlotView* irA = nullptr;
+    IRSlotView* irB = nullptr;
+    std::unique_ptr<juce::FileChooser> chooser;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GuitarChainEditor)
 };

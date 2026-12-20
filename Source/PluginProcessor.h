@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include "InputStage.h"
+#include "CabStage.h"
 
 class GuitarChainProcessor : public juce::AudioProcessor
 {
@@ -20,7 +21,7 @@ public:
     const juce::String getName() const override { return "GuitarChain"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 3.0; }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -31,23 +32,30 @@ public:
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
 
-    juce::AudioProcessorValueTreeState apvts;
+    // Cabinet IR
+    void loadIR (int slot, const juce::File& file);
+    void clearIR (int slot);
+    juce::String getIRName (int slot) const;
+
+    APVTS apvts;
     InputStage& getInput() { return input; }
-    double getSampleRate_() const { return currentSampleRate; }
+    double getCurrentSampleRate() const { return currentSampleRate; }
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    static APVTS::ParameterLayout createLayout();
+    void restoreIRs();
 
     struct Slot
     {
         std::unique_ptr<Stage> stage;
-        std::atomic<float>* bypass = nullptr;
+        std::atomic<float>* enable = nullptr;
     };
 
     InputStage input;
-    std::atomic<float>* bypassInput = nullptr;
+    std::atomic<float>* enInput = nullptr;
     std::atomic<float>* inputGainParam = nullptr;
     std::vector<Slot> slots;   // gate, preFx, amp, cab, postFx, output
+    CabStage* cab = nullptr;
     double currentSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GuitarChainProcessor)
