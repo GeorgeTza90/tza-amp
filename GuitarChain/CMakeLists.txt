@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(GuitarChain VERSION 0.2.0)
+project(GuitarChain VERSION 0.2.2)
 
 include(FetchContent)
 FetchContent_Declare(JUCE
