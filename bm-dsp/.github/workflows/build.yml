@@ -1,33 +1,24 @@
-name: Build
+name: Build macOS
 
 on:
-  push:
-  workflow_dispatch:
+  workflow_dispatch: # τρέχει μόνο όταν το πατήσεις εσύ
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  mac:
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Download ASIO SDK (optional)
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip" -OutFile asio.zip
-          Expand-Archive asio.zip -DestinationPath asio_tmp
-          Move-Item (Get-ChildItem asio_tmp -Directory | Select-Object -First 1).FullName asiosdk
+      - uses: actions/checkout@v7
 
       - name: Configure
-        run: cmake -B build
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 
       - name: Build
-        run: cmake --build build --config Release
+        run: cmake --build build --parallel
 
-      - name: Upload
-        uses: actions/upload-artifact@v4
+      - name: Zip
+        run: cd build/BM_DSP_artefacts/Release && zip -r -y "$GITHUB_WORKSPACE/BM_DSP-mac.zip" VST3 AU Standalone
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: GuitarChain-Windows
-          path: |
-            build/GuitarChain_artefacts/Release/Standalone
-            build/GuitarChain_artefacts/Release/VST3
+          name: BM_DSP-mac
+          path: BM_DSP-mac.zip
