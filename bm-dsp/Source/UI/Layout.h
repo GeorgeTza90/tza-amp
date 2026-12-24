@@ -307,9 +307,7 @@ public:
 
             const int flexibleHeight = flexibleCount > 0
                 ? juce::jmax (1, (availableHeight - fixedHeight) / flexibleCount)
-                : 0;
-
-            int y = 0;
+                : 0;            
 
             for (auto& group : groups)
             {

@@ -27,6 +27,12 @@ struct Voicing
 // outDb	Τελική ένταση του καναλιού (dB)	−18.09
 // stages	Πόσα στάδια gain χρησιμοποιούνται	3
 
+// ===== Κόψιμο σκληρών συχνοτήτων (ανά κανάλι) =====
+inline constexpr double harshFreq = 6500.0;  // Hz: ποια συχνότητα κόβεται
+inline constexpr double harshQ    = 1.2;     // μεγαλύτερο = πιο στενό κόψιμο
+// dB ανά κανάλι { Clean, Crunch, Lead }: πιο αρνητικό = πιο πολύ κόψιμο, 0 = κλειστό
+inline constexpr double harshDb[3] { -4.0, -4.0, -4.0 };
+
 inline constexpr Voicing voicing[3]
 {
     // g1     g2      g3      hp1    hp2     hp3     lp1      lp2        low      mid      high   pres    res    outDB    Stages

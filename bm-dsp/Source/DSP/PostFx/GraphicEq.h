@@ -3,24 +3,41 @@
 #include <algorithm>
 #include <cmath>
 
-// 10-band graphic EQ με output level
+// High-pass + 10 μπάντες + low-pass, με output level
 struct GraphicEq
 {
-    void prepare (double rate, const float (&gains)[10], float levelLin)
+    static constexpr int numBands = 10;
+
+    void prepare (double rate, const float (&gains)[numBands], float levelLin)
     {
         sr = rate;
         fast = 1.0f - std::exp (-1.0f / (0.020f * (float) sr));
-        for (int b = 0; b < 10; ++b) { bands[b].reset(); gNow[b] = gains[b]; setBand (b); }
+        for (int b = 0; b < numBands; ++b) { bands[b].reset(); gNow[b] = gains[b]; setBand (b); }
+        hp.reset(); lp.reset(); hpNow = lpNow = -1.0f;
         level = levelLin;
     }
 
-    void process (float* L, float* R, int n, const float (&gains)[10], float levelLin) noexcept
+    void process (float* L, float* R, int n, const float (&gains)[numBands], float levelLin, float hpHz, float lpHz) noexcept
     {
+        // 20 Hz / 20 kHz = κλειστό
+        if (hpHz > 20.5f)
+        {
+            if (hpHz != hpNow) { hp.highpass (sr, hpHz); hpNow = hpHz; }
+            hp.processBlock (L, n, 0);
+            if (R != nullptr) hp.processBlock (R, n, 1);
+        }
+        if (lpHz < 19950.0f)
+        {
+            if (lpHz != lpNow) { lp.lowpass (sr, lpHz); lpNow = lpHz; }
+            lp.processBlock (L, n, 0);
+            if (R != nullptr) lp.processBlock (R, n, 1);
+        }
+
         for (int start = 0; start < n; start += 32)
         {
             const int len = std::min (32, n - start);
             const float a = std::min (1.0f, fast * (float) len);
-            for (int b = 0; b < 10; ++b)
+            for (int b = 0; b < numBands; ++b)
             {
                 const float g = gains[b];
                 if (gNow[b] != g)
@@ -44,8 +61,10 @@ struct GraphicEq
 private:
     void setBand (int b) { bands[b].peak (sr, kFreqs[b], 1.4, gNow[b]); }
 
-    static constexpr double kFreqs[10] { 31.5, 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0 };
+    static constexpr double kFreqs[numBands] { 63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0,
+                                                 6000.0, 12000.0 };   // τα δύο τελευταία: geq10, geq11
     double sr = 44100.0;
-    Biquad bands[10];
-    float gNow[10] {}, level = 1.0f, fast = 0.0f;
+    Biquad bands[numBands], hp, lp;
+    float hpNow = -1.0f, lpNow = -1.0f;
+    float gNow[numBands] {}, level = 1.0f, fast = 0.0f;
 };

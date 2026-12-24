@@ -81,14 +81,12 @@ public:
 private:
     enum { kGain, kTight, kLow, kMid, kHigh, kVolume, kRes, kPres, kMaster, numKnobs };
 
-    
-
     int readChannel() const { return juce::jlimit (0, 2, (int) channelParam->load()); }
 
     void resetFilters()
     {
         for (auto* f : { &pre1, &post1, &pre2, &post2, &pre3, &dcBlock, &lowF, &midF,
-                         &highF, &focusF, &presF, &resF, &topF })
+                         &highF, &focusF, &presF, &resF, &topF, &harshF })
             f->reset();
     }
 
@@ -118,6 +116,7 @@ private:
         presF.highShelf (fsOs, 4500.0, v.pres + 1.6f * off (kPres));
         resF.lowShelf (fsOs, 90.0, v.res + 1.6f * off (kRes));
         topF.lowpass (fsOs, 8588.0);
+        harshF.peak (fsOs, harshFreq, harshQ, harshDb[channel]);
     }
 
     void render (float* d, int n) noexcept
@@ -155,6 +154,7 @@ private:
             x = presF.process (x, 0);
             x = resF.process (x, 0);
             x = topF.process (x, 0);
+            x = harshF.process (x, 0);
 
             d[i] = std::tanh (x * pd) * out;   // power amp
         }
@@ -164,7 +164,7 @@ private:
     juce::dsp::Oversampling<float> os {
         1, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true };
 
-    Biquad pre1, post1, pre2, post2, pre3, dcBlock, lowF, midF, highF, focusF, presF, resF, topF;
+    Biquad pre1, post1, pre2, post2, pre3, dcBlock, lowF, midF, highF, focusF, presF, resF, topF, harshF;
 
     std::atomic<float>* params[numKnobs] {};
     std::atomic<float>* channelParam = nullptr;

@@ -43,7 +43,6 @@ public:
     {
         const auto r = b.getLocalBounds().toFloat();
         const bool on = b.getToggleState();
-        const bool whiteOn = b.getProperties()["whiteToggleOn"];
 
         const float h = 16.0f;
         const float w = 30.0f;
@@ -55,22 +54,19 @@ public:
             h
         );
 
-        const juce::Colour pillColour =
-            on ? (whiteOn ? juce::Colours::white
-                        : juce::Colours::black)
-            : juce::Colour (0xff25232b);
-
-        g.setColour (pillColour);
+        // Off: σκούρο, On: γκριζόασπρο. Και στα δύο γκρι περίγραμμα.
+        g.setColour (on ? juce::Colour (0xffd6d6dc) : juce::Colour (0xff25232b));
         g.fillRoundedRectangle (pill, h / 2.0f);
+
+        g.setColour (juce::Colour (0xff8b8f9a));   // χρώμα περιγράμματος
+        g.drawRoundedRectangle (pill, h / 2.0f, 1.2f);
 
         const float tx = on
             ? pill.getRight() - h + 2.0f
             : pill.getX() + 2.0f;
 
-        const juce::Colour thumbColour =
-            (on && whiteOn)
-                ? juce::Colours::black
-                : juce::Colours::white;
+        const juce::Colour thumbColour = on ? juce::Colour (0xff25232b)
+                                            : juce::Colours::white;
 
         g.setColour (thumbColour.withAlpha (hl ? 1.0f : 0.92f));
 

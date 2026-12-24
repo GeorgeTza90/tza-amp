@@ -19,6 +19,15 @@ namespace
                 .withLabel (suffix)
                 .withStringFromValueFunction ([decimals] (float v, int) { return juce::String (v, decimals); })));
     }
+    void addFreq (APVTS::ParameterLayout& l, const char* id, const char* name, float lo, float hi, float mid, float def)
+    {
+        juce::NormalisableRange<float> range (lo, hi);
+        range.setSkewForCentre (mid);
+        l.add (std::make_unique<juce::AudioParameterFloat> (
+            PID { id, 1 }, name, range, def,
+            juce::AudioParameterFloatAttributes()
+                .withStringFromValueFunction ([] (float v, int) { return juce::String ((int) std::lround (v)) + " Hz"; })));
+    }
     void addBool (APVTS::ParameterLayout& l, const char* id, const char* name, bool def)
     {
         l.add (std::make_unique<juce::AudioParameterBool> (PID { id, 1 }, name, def));
@@ -111,6 +120,17 @@ APVTS::ParameterLayout GuitarChainProcessor::createLayout()
     addBool  (l, "dblOn", "Doubler On", false);
     addFloat (l, "dblSpread", "Doubler Spread", 0.0f, 1.0f, 0.7f, "", 2);
 
+    addBool  (l, "ampOn", "Amp On", true);
+    addBool  (l, "micAOn", "Mic A On", true);
+    addBool  (l, "micBOn", "Mic B On", true);
+    addFloat (l, "geq10", "EQ 6k", -12.0f, 12.0f, 0.0f, " dB");
+    addFloat (l, "geq11", "EQ 12k", -12.0f, 12.0f, 0.0f, " dB");
+    addFreq  (l, "geqHp", "EQ High-Pass", 20.0f, 500.0f, 100.0f, 20.0f);
+    addFreq  (l, "geqLp", "EQ Low-Pass", 2000.0f, 20000.0f, 7000.0f, 20000.0f);
+    addChoice (l, "delayDiv", "Delay Sync", { "Off", "1/4", "1/8.", "1/8", "1/8T" }, 0);
+    addBool  (l, "shimmerOn", "Shimmer On", false);
+    addFloat (l, "shimmerMix", "Shimmer Mix", 0.0f, 1.0f, 0.35f, "", 2);
+
     return l;
 }
 
@@ -131,7 +151,7 @@ GuitarChainProcessor::GuitarChainProcessor()
     };
     add (std::make_unique<GateStage> (apvts),   "enGate", true);
     add (std::make_unique<PreFxStage> (apvts),  nullptr,  true);
-    add (std::make_unique<AmpStage> (apvts),    nullptr,  true);
+    add (std::make_unique<AmpStage> (apvts),    "ampOn",  true);
     auto cabStage = std::make_unique<CabStage> (apvts);
     cab = cabStage.get();
     add (std::move (cabStage),                  nullptr,  false);
@@ -182,6 +202,15 @@ void GuitarChainProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
         for (int i = 0; i < n; ++i) pk = juce::jmax (pk, std::abs (d[i]));
         keepMax (inPeak, pk);
     }
+
+    // Tempo για το synced delay: από το DAW, αλλιώς από τον μετρονόμο
+    float bpm = metroBpm->load();
+    if (wrapperType != wrapperType_Standalone)
+        if (auto* head = getPlayHead())
+            if (auto pos = head->getPosition())
+                if (auto hostBpm = pos->getBpm())
+                    bpm = (float) *hostBpm;
+    static_cast<PostFxStage*> (slots[slots.size() - 2].stage.get())->setBpm (bpm);
 
     for (size_t i = 0; i < slots.size(); ++i)
     {

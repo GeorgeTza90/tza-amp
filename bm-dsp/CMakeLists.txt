@@ -46,6 +46,7 @@ juce_add_binary_data(BM_DSP_Assets
     SOURCES
         Assets/background.png
         Assets/amp.png
+        Assets/amp_off.png
         Assets/cab.png
         Assets/octaver.png
         Assets/compressor.png

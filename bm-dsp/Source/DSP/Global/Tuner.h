@@ -20,8 +20,8 @@ public:
     // Επιστρέφει συχνότητα σε Hz, ή 0 αν δεν βρέθηκε ήχος/τονικότητα.
     float detect (double sampleRate) const
     {
-        constexpr int W = 2048;
-        const int tauMax = std::min ((int) (sampleRate / 60.0), size - W - 1);
+        constexpr int W = 4096;
+        const int tauMax = std::min ((int) (sampleRate / 30.0), size - W - 1);
         const int tauMin = std::max (2, (int) (sampleRate / 1000.0));
         if (tauMax <= tauMin) return 0.0f;
 
@@ -71,7 +71,7 @@ public:
     }
 
 private:
-    static constexpr int size = 8192;
+    static constexpr int size = 16384;
     static constexpr int mask = size - 1;
     std::array<float, size> ring {};
     std::atomic<int> writePos { 0 };

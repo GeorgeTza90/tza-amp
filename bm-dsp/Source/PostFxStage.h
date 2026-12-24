@@ -6,8 +6,9 @@
 #include "DSP/PostFx/Modulation.h"
 #include "DSP/PostFx/Delay.h"
 #include "DSP/PostFx/FdnReverb.h"
+#include "DSP/PostFx/Shimmer.h"
 
-// Post-FX (10-band graphic EQ -> modulation -> delay -> reverb)
+// Post-FX (graphic EQ με HP/LP -> modulation -> delay -> reverb + shimmer)
 class PostFxStage : public Stage
 {
 public:
@@ -15,28 +16,34 @@ public:
     {
         auto get = [&a] (const char* id) { return a.getRawParameterValue (id); };
         eqOn = get ("geqOn"); eqLevel = get ("geqLevel");
-        static const char* ids[10] { "geq0","geq1","geq2","geq3","geq4","geq5","geq6","geq7","geq8","geq9" };
-        for (int i = 0; i < 10; ++i) geq[i] = get (ids[i]);
+        static const char* ids[GraphicEq::numBands] { "geq1","geq2","geq3","geq4","geq5","geq6","geq7","geq8","geq10","geq11" };
+        for (int i = 0; i < GraphicEq::numBands; ++i) geq[i] = get (ids[i]);
+        hpFreq = get ("geqHp"); lpFreq = get ("geqLp");
+        syncDiv = get ("delayDiv");
         modOn = get ("modOn"); modType = get ("modType"); modRate = get ("modRate");
         modDepth = get ("modDepth"); modMix = get ("modMix");
         delayOn = get ("delayOn"); delayTime = get ("delayTime"); delayFb = get ("delayFeedback");
         delayMix = get ("delayMix"); pingPong = get ("delayPingPong");
         revOn = get ("reverbOn"); revType = get ("reverbType"); revSize = get ("reverbSize");
         revDamp = get ("reverbDamp"); revMix = get ("reverbMix");
+        shimOn = get ("shimmerOn"); shimMix = get ("shimmerMix");
     }
 
     void prepare (const juce::dsp::ProcessSpec& s) override
     {
         const double sr = s.sampleRate;
-        float gains[10];
+        float gains[GraphicEq::numBands];
         readGains (gains);
         graphicEq.prepare (sr, gains, targetLevel());
         modulation.prepare (sr);
-        delay.prepare (sr, delayTime->load());
+        delay.prepare (sr, delayMs());
         reverb.prepare (sr);
-        wasMod = wasDelay = wasRev = false;
+        shimmer.prepare (sr);
+        wasMod = wasDelay = wasRev = wasShim = false;
         lastType = -1;
     }
+
+    void setBpm (float b) { bpm = b; }   // από τον processor (DAW ή μετρονόμο)
 
     void process (juce::AudioBuffer<float>& buf) override
     {
@@ -47,9 +54,9 @@ public:
 
         if (eqOn->load() > 0.5f)
         {
-            float gains[10];
+            float gains[GraphicEq::numBands];
             readGains (gains);
-            graphicEq.process (L, R, n, gains, targetLevel());
+            graphicEq.process (L, R, n, gains, targetLevel(), hpFreq->load(), lpFreq->load());
         }
 
         if (modOn->load() > 0.5f)
@@ -62,21 +69,33 @@ public:
 
         if (delayOn->load() > 0.5f)
         {
-            if (! wasDelay) delay.reset (delayTime->load());
-            delay.process (L, R, n, delayTime->load(), delayFb->load(), delayMix->load(),
+            if (! wasDelay) delay.reset (delayMs());
+            delay.process (L, R, n, delayMs(), delayFb->load(), delayMix->load(),
                            pingPong != nullptr && pingPong->load() > 0.5f);
             wasDelay = true;
         }
         else wasDelay = false;
 
         if (revOn->load() > 0.5f) { reverbFx (L, R, n); wasRev = true; }
-        else wasRev = false;
+        else { wasRev = false; wasShim = false; }
     }
 
 private:
-    void readGains (float (&gains)[10]) const
+    float delayMs() const
     {
-        for (int i = 0; i < 10; ++i) gains[i] = geq[i]->load();
+        static constexpr float beats[4] { 1.0f, 0.75f, 0.5f, 1.0f / 3.0f };   // 1/4, 1/8., 1/8, 1/8T
+        const int choice = (int) syncDiv->load();               // 0 = Off
+        if (choice <= 0) return delayTime->load();
+        const int d = std::min (3, choice - 1);
+        return std::min (1950.0f, 60000.0f / std::max (20.0f, bpm) * beats[d]);
+    }
+
+    float bpm = 120.0f;
+    std::atomic<float> *hpFreq, *lpFreq, *syncDiv;
+
+    void readGains (float (&gains)[GraphicEq::numBands]) const
+    {
+        for (int i = 0; i < GraphicEq::numBands; ++i) gains[i] = geq[i]->load();
     }
 
     float targetLevel() const { return dsp_util::dbToLin (eqLevel != nullptr ? eqLevel->load() : 0.0f); }
@@ -88,12 +107,21 @@ private:
         reverb.set (type, revSize->load(), revDamp->load());
         const float mix = revMix->load();
 
+        const bool shim = shimOn->load() > 0.5f;
+        if (shim && ! wasShim) shimmer.reset();
+        wasShim = shim;
+        const float sMix = shimMix->load();
+
         for (int i = 0; i < n; ++i)
         {
-            float wl, wr;
-            reverb.process (R != nullptr ? 0.5f * (L[i] + R[i]) : L[i], wl, wr);
-            if (R != nullptr) { L[i] += mix * wl; R[i] += mix * wr; }
-            else L[i] += mix * 0.5f * (wl + wr);
+            const float in = R != nullptr ? 0.5f * (L[i] + R[i]) : L[i];
+            float wl, wr, sl = 0.0f, sr = 0.0f;
+            reverb.process (in, wl, wr);
+            if (shim) shimmer.process (in, sl, sr);
+
+            const float addL = mix * wl + sMix * sl, addR = mix * wr + sMix * sr;
+            if (R != nullptr) { L[i] += addL; R[i] += addR; }
+            else L[i] += 0.5f * (addL + addR);
         }
     }
 
@@ -101,9 +129,11 @@ private:
     Modulation modulation;
     TapeDelay delay;
     FdnReverb reverb;
-    bool wasMod = false, wasDelay = false, wasRev = false;
+    Shimmer shimmer;
+    bool wasMod = false, wasDelay = false, wasRev = false, wasShim = false;
     int lastType = -1;
-    std::atomic<float>* geq[10] {};
+    std::atomic<float>* geq[GraphicEq::numBands] {};
     std::atomic<float> *eqOn, *eqLevel, *modOn, *modType, *modRate, *modDepth, *modMix, *delayOn, *delayTime,
-                       *delayFb, *delayMix, *pingPong, *revOn, *revType, *revSize, *revDamp, *revMix;
+                       *delayFb, *delayMix, *pingPong, *revOn, *revType, *revSize, *revDamp, *revMix,
+                       *shimOn, *shimMix;
 };

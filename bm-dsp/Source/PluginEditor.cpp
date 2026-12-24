@@ -127,72 +127,72 @@ void GuitarChainEditor::buildPages()
     for (auto& pg : pages) pg = std::make_unique<Page>();
 
     // ---- PRE FX: pedalboard ----
-{
-    auto board = std::make_unique<PedalBoard>();
+    {
+        auto board = std::make_unique<PedalBoard>();
 
-    board->add (std::make_unique<StompBox> (
-        a, "OCTAVER", juce::Colour (0xff3f6d3a), "octOn",
-        std::vector<StompBox::K> {
-            { "octDry", "Dry" },
-            { "octDown", "Oct -1" },
-            { "octUp", "Oct +1" }
-        },
-        juce::ImageCache::getFromMemory (
-            BinaryData::octaver_png, BinaryData::octaver_pngSize
-        )
-    ));
+        board->add (std::make_unique<StompBox> (
+            a, "OCTAVER", juce::Colour (0xff3f6d3a), "octOn",
+            std::vector<StompBox::K> {
+                { "octDry", "Dry" },
+                { "octDown", "Oct -1" },
+                { "octUp", "Oct +1" }
+            },
+            juce::ImageCache::getFromMemory (
+                BinaryData::octaver_png, BinaryData::octaver_pngSize
+            )
+        ));
 
-    board->add (std::make_unique<StompBox> (
-        a, "COMPRESSOR", juce::Colour (0xff3a5f8a), "compOn",
-        std::vector<StompBox::K> {
-            { "compThresh", "Thresh" },
-            { "compRatio", "Ratio" },
-            { "compAttack", "Attack" },
-            { "compRelease", "Release" },
-            { "compMakeup", "Makeup" }
-        },
-        juce::ImageCache::getFromMemory (
-            BinaryData::compressor_png, BinaryData::compressor_pngSize
-        )
-    ));
+        board->add (std::make_unique<StompBox> (
+            a, "COMPRESSOR", juce::Colour (0xff3a5f8a), "compOn",
+            std::vector<StompBox::K> {
+                { "compThresh", "Thresh" },
+                { "compRatio", "Ratio" },
+                { "compAttack", "Attack" },
+                { "compRelease", "Release" },
+                { "compMakeup", "Makeup" }
+            },
+            juce::ImageCache::getFromMemory (
+                BinaryData::compressor_png, BinaryData::compressor_pngSize
+            )
+        ));
 
-    board->add (std::make_unique<StompBox> (
-        a, "OVERDRIVE", juce::Colour (0xff3c8a4a), "odOn",
-        std::vector<StompBox::K> {
-            { "odDrive", "Drive" },
-            { "odTone", "Tone" },
-            { "odLevel", "Level" }
-        },
-        juce::ImageCache::getFromMemory (
-            BinaryData::overdrive_png, BinaryData::overdrive_pngSize
-        )
-    ));
+        board->add (std::make_unique<StompBox> (
+            a, "OVERDRIVE", juce::Colour (0xff3c8a4a), "odOn",
+            std::vector<StompBox::K> {
+                { "odDrive", "Drive" },
+                { "odTone", "Tone" },
+                { "odLevel", "Level" }
+            },
+            juce::ImageCache::getFromMemory (
+                BinaryData::overdrive_png, BinaryData::overdrive_pngSize
+            )
+        ));
 
-    board->add (std::make_unique<StompBox> (
-        a, "EQ", juce::Colour (0xff6a4a8a), "peqOn",
-        std::vector<StompBox::K> {
-            { "peqLow", "Low" },
-            { "peqMid", "Mid" },
-            { "peqMidFreq", "Freq" },
-            { "peqHigh", "High" }
-        },
-        juce::ImageCache::getFromMemory (
-            BinaryData::eq_png, BinaryData::eq_pngSize
-        )
-    ));
+        board->add (std::make_unique<StompBox> (
+            a, "EQ", juce::Colour (0xff6a4a8a), "peqOn",
+            std::vector<StompBox::K> {
+                { "peqLow", "Low" },
+                { "peqMid", "Mid" },
+                { "peqMidFreq", "Freq" },
+                { "peqHigh", "High" }
+            },
+            juce::ImageCache::getFromMemory (
+                BinaryData::eq_png, BinaryData::eq_pngSize
+            )
+        ));
 
-    pages[0]->setHeader (std::move (board), 430);
-}
+        pages[0]->setHeader (std::move (board), 430);
+    }
 
     // ---- AMP ----
     pages[1]->setHeader (std::make_unique<AmpFace> (a), 480);
-
 
     // ---- CAB ----
     {
         pages[2]->setHeader (std::make_unique<CabFace>(), 240);
 
         auto& ga = pages[2]->addGroup ("MIC A  -  DYNAMIC");
+        ga.addToggle (a, "micAOn", "On");
         ga.addKnob (a, "micAPos", "Position");
         ga.addKnob (a, "micALevel", "Level");
         ga.addKnob (a, "micAPan", "Pan");
@@ -202,6 +202,7 @@ void GuitarChainEditor::buildPages()
         ga.add (std::move (sa), 190);
 
         auto& gb = pages[2]->addGroup ("MIC B  -  RIBBON");
+        gb.addToggle (a, "micBOn", "On");
         gb.addKnob (a, "micBPos", "Position");
         gb.addKnob (a, "micBLevel", "Level");
         gb.addKnob (a, "micBPan", "Pan");
@@ -218,8 +219,7 @@ void GuitarChainEditor::buildPages()
         irB->clearButton.onClick = [this] { proc.clearIR (1); refreshIR(); };
     }
 
-
-    // ---- POST FX ----        
+    // ---- POST FX ----
     {
         // Four full-width horizontal strips.
         pages[3]->setPostFxLayout (true);
@@ -230,24 +230,19 @@ void GuitarChainEditor::buildPages()
         e.setBackgroundImage (graphicEqImage);
         e.setPostFxOnOffOffsetY (-12);
         e.setPostFxSwitchOffsetY (-18);
-        
-        e.addToggle (a, "geqOn", "On", 64, juce::Colours::white, true);        
 
-        const char* names[10] {
-            "31", "63", "125", "250", "500",
-            "1k", "2k", "4k", "8k", "16k"
+        e.addToggle (a, "geqOn", "On", 64, juce::Colours::white, true);
+
+        const std::pair<const char*, const char*> bands[] {
+            { "geqHp", "HP" }, { "geq1", "63" }, { "geq2", "125" }, { "geq3", "250" },
+            { "geq4", "500" }, { "geq5", "1k" }, { "geq6", "2k" }, { "geq7", "4k" },
+            { "geq10", "6k" }, { "geq8", "8k" }, { "geq11", "12k" }, { "geqLp", "LP" }
         };
 
-        static const char* ids[10] {
-            "geq0", "geq1", "geq2", "geq3", "geq4",
-            "geq5", "geq6", "geq7", "geq8", "geq9"
-        };
+        for (auto& band : bands)
+            e.addKnob (a, band.first, band.second, 56);
 
-        for (int i = 0; i < 10; ++i)
-            e.addKnob (a, ids[i], names[i], 56);
-
-
-        // MODULATION        
+        // MODULATION
         auto& m = pages[3]->addGroup ("MODULATION");
         m.setPostFxHeight (115);
         m.setBackgroundImage (modulationImage);
@@ -260,7 +255,6 @@ void GuitarChainEditor::buildPages()
         m.addKnob (a, "modDepth", "Depth", 94, juce::Colours::white, juce::Colours::black);
         m.addKnob (a, "modMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
 
-
         // DELAY
         auto& d = pages[3]->addGroup ("DELAY");
         d.setPostFxHeight (110);
@@ -269,11 +263,11 @@ void GuitarChainEditor::buildPages()
         d.setPostFxSwitchOffsetY (-18);
 
         d.addToggle (a, "delayOn", "On", 64, juce::Colours::black, true);
+        d.addChoice (a, "delayDiv", "Sync", juce::Colours::white);
         d.addKnob (a, "delayTime", "Time", 94, juce::Colours::white, juce::Colours::black);
         d.addKnob (a, "delayFeedback", "Feedback", 94, juce::Colours::white, juce::Colours::black);
         d.addKnob (a, "delayMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
         d.addToggle (a, "delayPingPong", "Ping Pong", 64, juce::Colours::black, true);
-
 
         // REVERB
         auto& r = pages[3]->addGroup ("REVERB");
@@ -287,6 +281,8 @@ void GuitarChainEditor::buildPages()
         r.addKnob (a, "reverbSize", "Size", 94, juce::Colours::white, juce::Colours::black);
         r.addKnob (a, "reverbDamp", "Damping", 94, juce::Colours::white, juce::Colours::black);
         r.addKnob (a, "reverbMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
+        r.addToggle (a, "shimmerOn", "On", 64, juce::Colours::black, true);
+        r.addKnob (a, "shimmerMix", "Shimmer", 94, juce::Colours::white, juce::Colours::black);
     }
 }
 

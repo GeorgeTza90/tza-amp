@@ -39,6 +39,10 @@ public:
         addAndMakeVisible (slider);
         addAndMakeVisible (label);
 
+        // τα HP/LP δείχνουν τη συχνότητα όσο τα γυρνάς
+        if (id == "geqHp" || id == "geqLp")
+            slider.setPopupDisplayEnabled (true, true, nullptr);
+
         if (toggleId)
         {
             toggle = std::make_unique<juce::ToggleButton>();
@@ -119,7 +123,7 @@ public:
         label.setFont (Ui::font (12.0f, true));
         label.setJustificationType (juce::Justification::centred);
         label.setColour (juce::Label::textColourId,
-                 (id == "modType" || id == "reverbType") ? juce::Colours::black
+                 (id == "modType" || id == "reverbType" || id == "delayDiv") ? juce::Colours::black
                                  : juce::Colour (0xffc4c4cc));
 
         combo.setColour (juce::ComboBox::textColourId, textColour);
