@@ -4,6 +4,7 @@
 #include "DSP/Global/InputStage.h"
 #include "CabStage.h"
 #include "DSP/Global/Doubler.h"
+#include "PresetManager.h"
 
 class GuitarChainProcessor : public juce::AudioProcessor
 {
@@ -38,13 +39,6 @@ public:
     void clearIR (int slot);
     juce::String getIRName (int slot) const;
 
-    // Presets (αρχεία στο Documents/GuitarChain/Presets)
-    juce::StringArray getPresetNames() const;
-    juce::String getCurrentPresetName() const;
-    bool savePreset (const juce::String& name);
-    bool loadPreset (const juce::String& name);
-    bool deletePreset (const juce::String& name);
-
     // Meters / tuner / metronome (διαβάζονται από το GUI)
     float takeInPeak()  { return inPeak.exchange (0.0f); }
     float takeOutPeak() { return outPeak.exchange (0.0f); }
@@ -52,13 +46,12 @@ public:
     void setMetronome (bool on) { metroOn.store (on); }
 
     APVTS apvts;
+    PresetManager presets { apvts, [this] { restoreIRs(); } };
     InputStage& getInput() { return input; }
     double getCurrentSampleRate() const { return currentSampleRate; }
 
 private:
-    static APVTS::ParameterLayout createLayout();
     void restoreIRs();
-    juce::File getPresetDir() const;
     static void keepMax (std::atomic<float>& a, float v) { if (v > a.load()) a.store (v); }
 
     struct Slot

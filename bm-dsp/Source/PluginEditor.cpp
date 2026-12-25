@@ -2,35 +2,12 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include <BinaryData.h>
+#include "UI/PostFxPage.h"
 
 static juce::Image backgroundImage =
     juce::ImageCache::getFromMemory (
         BinaryData::background_png,
         BinaryData::background_pngSize
-    );
-
-static juce::Image graphicEqImage =
-    juce::ImageCache::getFromMemory (
-        BinaryData::grapheq_png,
-        BinaryData::grapheq_pngSize
-    );
-
-static juce::Image modulationImage =
-    juce::ImageCache::getFromMemory (
-        BinaryData::modulation_png,
-        BinaryData::modulation_pngSize
-    );
-
-static juce::Image delayImage =
-    juce::ImageCache::getFromMemory (
-        BinaryData::delay_png,
-        BinaryData::delay_pngSize
-    );
-
-static juce::Image reverbImage =
-    juce::ImageCache::getFromMemory (
-        BinaryData::reverb_png,
-        BinaryData::reverb_pngSize
     );
 
 GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
@@ -66,7 +43,7 @@ GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
     {
         if (presetBox.getSelectedId() > 0)
         {
-            proc.loadPreset (presetBox.getText());
+            proc.presets.load (presetBox.getText());
             refreshIR();
         }
     };
@@ -219,71 +196,8 @@ void GuitarChainEditor::buildPages()
         irB->clearButton.onClick = [this] { proc.clearIR (1); refreshIR(); };
     }
 
-    // ---- POST FX ----
-    {
-        // Four full-width horizontal strips.
-        pages[3]->setPostFxLayout (true);
-
-        // GRAPHIC EQ
-        auto& e = pages[3]->addGroup ("GRAPHIC EQ");
-        e.setPostFxHeight (120);
-        e.setBackgroundImage (graphicEqImage);
-        e.setPostFxOnOffOffsetY (-12);
-        e.setPostFxSwitchOffsetY (-18);
-
-        e.addToggle (a, "geqOn", "On", 64, juce::Colours::white, true);
-
-        const std::pair<const char*, const char*> bands[] {
-            { "geqHp", "HP" }, { "geq1", "63" }, { "geq2", "125" }, { "geq3", "250" },
-            { "geq4", "500" }, { "geq5", "1k" }, { "geq6", "2k" }, { "geq7", "4k" },
-            { "geq10", "6k" }, { "geq8", "8k" }, { "geq11", "12k" }, { "geqLp", "LP" }
-        };
-
-        for (auto& band : bands)
-            e.addKnob (a, band.first, band.second, 56);
-
-        // MODULATION
-        auto& m = pages[3]->addGroup ("MODULATION");
-        m.setPostFxHeight (115);
-        m.setBackgroundImage (modulationImage);
-        m.setPostFxOnOffOffsetY (-18);
-        m.setPostFxSwitchOffsetY (-30);
-
-        m.addToggle (a, "modOn", "On", 64, juce::Colours::black, true);
-        m.addChoice (a, "modType", "Type", juce::Colours::white);
-        m.addKnob (a, "modRate", "Rate", 94, juce::Colours::white, juce::Colours::black);
-        m.addKnob (a, "modDepth", "Depth", 94, juce::Colours::white, juce::Colours::black);
-        m.addKnob (a, "modMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
-
-        // DELAY
-        auto& d = pages[3]->addGroup ("DELAY");
-        d.setPostFxHeight (110);
-        d.setBackgroundImage (delayImage);
-        d.setPostFxOnOffOffsetY (-8);
-        d.setPostFxSwitchOffsetY (-18);
-
-        d.addToggle (a, "delayOn", "On", 64, juce::Colours::black, true);
-        d.addChoice (a, "delayDiv", "Sync", juce::Colours::white);
-        d.addKnob (a, "delayTime", "Time", 94, juce::Colours::white, juce::Colours::black);
-        d.addKnob (a, "delayFeedback", "Feedback", 94, juce::Colours::white, juce::Colours::black);
-        d.addKnob (a, "delayMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
-        d.addToggle (a, "delayPingPong", "Ping Pong", 64, juce::Colours::black, true);
-
-        // REVERB
-        auto& r = pages[3]->addGroup ("REVERB");
-        r.setPostFxHeight (150);
-        r.setBackgroundImage (reverbImage);
-        r.setPostFxOnOffOffsetY (-8);
-        r.setPostFxSwitchOffsetY (-18);
-
-        r.addToggle (a, "reverbOn", "On", 64, juce::Colours::black, true);
-        r.addChoice (a, "reverbType", "Type", juce::Colours::white);
-        r.addKnob (a, "reverbSize", "Size", 94, juce::Colours::white, juce::Colours::black);
-        r.addKnob (a, "reverbDamp", "Damping", 94, juce::Colours::white, juce::Colours::black);
-        r.addKnob (a, "reverbMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
-        r.addToggle (a, "shimmerOn", "On", 64, juce::Colours::black, true);
-        r.addKnob (a, "shimmerMix", "Shimmer", 94, juce::Colours::white, juce::Colours::black);
-    }
+    // ---- POST FX ----  (UI/PostFxPage.h)
+    buildPostFxPage (*pages[3], a);
 }
 
 void GuitarChainEditor::showPage (int i)
@@ -313,8 +227,8 @@ void GuitarChainEditor::refreshIR()
 // ---------------- Presets ----------------
 void GuitarChainEditor::refreshPresets()
 {
-    const auto names = proc.getPresetNames();
-    const auto cur = proc.getCurrentPresetName();
+    const auto names = proc.presets.getNames();
+    const auto cur = proc.presets.getCurrentName();
     presetBox.clear (juce::dontSendNotification);
     for (int i = 0; i < names.size(); ++i) presetBox.addItem (names[i], i + 1);
     const int idx = names.indexOf (cur);
@@ -324,19 +238,19 @@ void GuitarChainEditor::refreshPresets()
 
 void GuitarChainEditor::stepPreset (int dir)
 {
-    const auto names = proc.getPresetNames();
+    const auto names = proc.presets.getNames();
     if (names.isEmpty()) return;
-    int idx = names.indexOf (proc.getCurrentPresetName());
+    int idx = names.indexOf (proc.presets.getCurrentName());
     idx = idx < 0 ? (dir > 0 ? 0 : names.size() - 1) : (idx + dir + names.size()) % names.size();
-    proc.loadPreset (names[idx]);
+    proc.presets.load (names[idx]);
     refreshPresets(); refreshIR();
 }
 
 void GuitarChainEditor::saveCurrent()
 {
-    const auto cur = proc.getCurrentPresetName();
+    const auto cur = proc.presets.getCurrentName();
     if (cur.isEmpty()) { saveAs(); return; }
-    proc.savePreset (cur);
+    proc.presets.save (cur);
     refreshPresets();
 }
 
@@ -344,7 +258,7 @@ void GuitarChainEditor::saveAs()
 {
     juce::Component::SafePointer<GuitarChainEditor> safe (this);
     auto* w = new juce::AlertWindow ("Save preset", "Preset name:", juce::MessageBoxIconType::NoIcon, this);
-    w->addTextEditor ("name", proc.getCurrentPresetName());
+    w->addTextEditor ("name", proc.presets.getCurrentName());
     w->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
     w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
     w->enterModalState (true, juce::ModalCallbackFunction::create ([safe, w] (int r)
@@ -352,22 +266,22 @@ void GuitarChainEditor::saveAs()
         if (r == 1 && safe != nullptr)
         {
             const auto name = w->getTextEditorContents ("name");
-            if (safe->proc.savePreset (name)) safe->refreshPresets();
+            if (safe->proc.presets.save (name)) safe->refreshPresets();
         }
     }), true);
 }
 
 void GuitarChainEditor::deleteCurrent()
 {
-    const auto cur = proc.getCurrentPresetName();
-    if (cur.isEmpty() || ! proc.getPresetNames().contains (cur)) return;
+    const auto cur = proc.presets.getCurrentName();
+    if (cur.isEmpty() || ! proc.presets.getNames().contains (cur)) return;
     juce::Component::SafePointer<GuitarChainEditor> safe (this);
     auto* w = new juce::AlertWindow ("Delete preset", "Delete \"" + cur + "\"?", juce::MessageBoxIconType::WarningIcon, this);
     w->addButton ("Delete", 1);
     w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
     w->enterModalState (true, juce::ModalCallbackFunction::create ([safe, cur] (int r)
     {
-        if (r == 1 && safe != nullptr) { safe->proc.deletePreset (cur); safe->refreshPresets(); }
+        if (r == 1 && safe != nullptr) { safe->proc.presets.remove (cur); safe->refreshPresets(); }
     }), true);
 }
 
