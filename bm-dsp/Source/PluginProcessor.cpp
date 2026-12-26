@@ -139,7 +139,7 @@ void GuitarChainProcessor::clearIR (int slot)
 juce::String GuitarChainProcessor::getIRName (int slot) const
 {
     const juce::String p = apvts.state.getProperty (slot == 0 ? "irPathA" : "irPathB").toString();
-    return p.isEmpty() ? juce::String (slot == 0 ? "Built-in 4x12 (dynamic)" : "Built-in 4x12 (ribbon)")
+    return p.isEmpty() ? juce::String ("Built-in (mic list)")
                        : juce::File (p).getFileName();
 }
 void GuitarChainProcessor::restoreIRs()

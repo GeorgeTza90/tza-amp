@@ -3,6 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 
 project(BM_DSP VERSION 1.0.0)
 
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 include(FetchContent)
 
 FetchContent_Declare(JUCE

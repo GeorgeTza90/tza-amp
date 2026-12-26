@@ -168,8 +168,8 @@ void GuitarChainEditor::buildPages()
     {
         pages[2]->setHeader (std::make_unique<CabFace>(), 240);
 
-        auto& ga = pages[2]->addGroup ("MIC A  -  DYNAMIC");
-        ga.addToggle (a, "micAOn", "On");
+        auto& ga = pages[2]->addGroup ("MIC A");
+        ga.addChoice (a, "micAType", "Mic");
         ga.addKnob (a, "micAPos", "Position");
         ga.addKnob (a, "micALevel", "Level");
         ga.addKnob (a, "micAPan", "Pan");
@@ -178,8 +178,8 @@ void GuitarChainEditor::buildPages()
         irA = sa.get();
         ga.add (std::move (sa), 190);
 
-        auto& gb = pages[2]->addGroup ("MIC B  -  RIBBON");
-        gb.addToggle (a, "micBOn", "On");
+        auto& gb = pages[2]->addGroup ("MIC B");
+        gb.addChoice (a, "micBType", "Mic");
         gb.addKnob (a, "micBPos", "Position");
         gb.addKnob (a, "micBLevel", "Level");
         gb.addKnob (a, "micBPan", "Pan");

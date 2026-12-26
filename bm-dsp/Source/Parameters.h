@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Stage.h"
 #include <cmath>
+#include "DSP/Cab/CabIRs.h"
 
 // Όλα τα parameters του plugin (knobs, διακόπτες, λίστες) και τα όριά τους
 namespace ParamHelpers
@@ -87,10 +88,10 @@ inline APVTS::ParameterLayout createParameterLayout()
 
     // CAB 4x12: δύο μικρόφωνα με pan L/R
     addFloat (l, "micAPos", "Mic A Position", 0.0f, 10.0f, 3.0f);
-    addFloat (l, "micALevel", "Mic A Level", -24.0f, 6.0f, 0.0f, " dB");
+    addFloat (l, "micALevel", "Mic A Level", -24.0f, 6.0f, -1.5f, " dB");
     addFloat (l, "micAPan", "Mic A Pan", -1.0f, 1.0f, -0.6f, "", 2);
     addFloat (l, "micBPos", "Mic B Position", 0.0f, 10.0f, 5.0f);
-    addFloat (l, "micBLevel", "Mic B Level", -24.0f, 6.0f, -3.0f, " dB");
+    addFloat (l, "micBLevel", "Mic B Level", -24.0f, 6.0f, -1.5f, " dB");
     addFloat (l, "micBPan", "Mic B Pan", -1.0f, 1.0f, 0.6f, "", 2);
 
     // POST FX: graphic EQ, modulation, delay, reverb
@@ -120,8 +121,10 @@ inline APVTS::ParameterLayout createParameterLayout()
     addFloat (l, "dblSpread", "Doubler Spread", 0.0f, 1.0f, 0.7f, "", 2);
 
     addBool  (l, "ampOn", "Amp On", true);
-    addBool  (l, "micAOn", "Mic A On", true);
-    addBool  (l, "micBOn", "Mic B On", true);
+    juce::StringArray mics { "Off" };
+    for (auto* name : cabirs::names) mics.add (name);
+    addChoice (l, "micAType", "Mic A Type", mics, 8);   // SM57 A
+    addChoice (l, "micBType", "Mic B Type", mics, 5);   // Ribbon 121
     addFloat (l, "geq10", "EQ 6k", -12.0f, 12.0f, 0.0f, " dB");
     addFloat (l, "geq11", "EQ 12k", -12.0f, 12.0f, 0.0f, " dB");
     addFreq  (l, "geqHp", "EQ High-Pass", 20.0f, 500.0f, 100.0f, 20.0f);
