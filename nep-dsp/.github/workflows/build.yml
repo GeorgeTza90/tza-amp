@@ -16,9 +16,9 @@ jobs:
         run: cmake --build build --parallel
 
       - name: Zip
-        run: cd build/BM_DSP_artefacts/Release && zip -r -y "$GITHUB_WORKSPACE/BM_DSP-mac.zip" VST3 AU Standalone
+        run: cd build/NEP_DSP_artefacts/Release && zip -r -y "$GITHUB_WORKSPACE/NEP_DSP-mac.zip" VST3 AU Standalone
 
       - uses: actions/upload-artifact@v7
         with:
-          name: BM_DSP-mac
-          path: BM_DSP-mac.zip
+          name: NEP_DSP-mac
+          path: NEP_DSP-mac.zip
