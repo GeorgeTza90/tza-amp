@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ScaledEditor.h"
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include <BinaryData.h>
@@ -66,6 +67,16 @@ GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
     };
     metroBtn.setButtonText ("METRONOME  >");
     settingsBtn.onClick = [this] { showSettings(); };
+
+    // Μέγεθος παραθύρου
+    sizeBox.addItemList ({ "Small", "Medium", "Large" }, 1);
+    sizeBox.setSelectedId ((int) proc.apvts.state.getProperty ("uiSize", 2), juce::dontSendNotification);
+    sizeBox.onChange = [this]
+    {
+        if (auto* wrapper = findParentComponentOfClass<ScaledEditor>())
+            wrapper->setUiSize (sizeBox.getSelectedId());
+    };
+    addAndMakeVisible (sizeBox);
 
     bpmSlider.setSliderStyle (juce::Slider::LinearBar);
     bpmSlider.setTextValueSuffix (" BPM");
@@ -347,6 +358,7 @@ void GuitarChainEditor::resized()
         bpmSlider.setBounds (f.removeFromLeft (110).reduced (0, 2)); f.removeFromLeft (14);
         metroBtn.setBounds (f.removeFromLeft (140)); f.removeFromLeft (14);
         settingsBtn.setBounds (f.removeFromLeft (100));
+        sizeBox.setBounds (f.removeFromRight (110)); f.removeFromRight (14);   // κάτω δεξιά
         brand.setBounds (f.removeFromRight (140));
     }
 
@@ -393,6 +405,9 @@ void GuitarChainEditor::timerCallback()
 {
     inMeter.push (proc.takeInPeak());
     outMeter.push (proc.takeOutPeak());
+
+    // ενημερώνει το μενού όταν αλλάζεις μέγεθος με δεξί κλικ
+    sizeBox.setSelectedId ((int) proc.apvts.state.getProperty ("uiSize", 2), juce::dontSendNotification);
 
     if (! tunerOverlay.isVisible() || (++tick % 3) != 0) return;
 

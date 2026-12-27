@@ -1,3 +1,4 @@
+#include "ScaledEditor.h"
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Parameters.h"
@@ -152,7 +153,7 @@ void GuitarChainProcessor::restoreIRs()
     }
 }
 
-juce::AudioProcessorEditor* GuitarChainProcessor::createEditor() { return new GuitarChainEditor (*this); }
+juce::AudioProcessorEditor* GuitarChainProcessor::createEditor() { return new ScaledEditor (*this, apvts, new GuitarChainEditor (*this)); }
 
 void GuitarChainProcessor::getStateInformation (juce::MemoryBlock& dest)
 {

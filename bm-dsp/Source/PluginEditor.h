@@ -42,6 +42,7 @@ private:
 
     // footer
     juce::TextButton tunerBtn { "TUNER" }, metroBtn { "METRONOME" }, settingsBtn { "SETTINGS" };
+    juce::ComboBox sizeBox;   // Small / Medium / Large
     juce::Slider bpmSlider;
     std::unique_ptr<APVTS::SliderAttachment> bpmAttach;
     juce::Label brand;
