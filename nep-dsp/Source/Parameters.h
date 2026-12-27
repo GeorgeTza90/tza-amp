@@ -57,21 +57,49 @@ inline APVTS::ParameterLayout createParameterLayout()
     addFloat (l, "octDry", "Octaver Dry", 0.0f, 1.0f, 1.0f, "", 2);
     addFloat (l, "octDown", "Octaver Down", 0.0f, 1.0f, 0.5f, "", 2);
     addFloat (l, "octUp", "Octaver Up", 0.0f, 1.0f, 0.0f, "", 2);
+
+    addFloat (l, "octFifthDown", "Octaver Fifth Down", 0.0f, 1.0f, 0.0f, "", 2);
+    addFloat (l, "octFifthUp", "Octaver Fifth Up", 0.0f, 1.0f, 0.0f, "", 2);
+
+    // Compressor 3 μπαντών (compThresh / compMakeup = η mid μπάντα)
     addBool  (l, "compOn", "Comp On", false);
-    addFloat (l, "compThresh", "Comp Threshold", -60.0f, 0.0f, -20.0f, " dB");
+    addFloat (l, "compLowThresh", "Comp Low Threshold", -60.0f, 0.0f, -20.0f, " dB");
+    addFloat (l, "compThresh", "Comp Mid Threshold", -60.0f, 0.0f, -20.0f, " dB");
+    addFloat (l, "compHighThresh", "Comp High Threshold", -60.0f, 0.0f, -20.0f, " dB");
+    addFloat (l, "compLowMakeup", "Comp Low Makeup", 0.0f, 24.0f, 0.0f, " dB");
+    addFloat (l, "compMakeup", "Comp Mid Makeup", 0.0f, 24.0f, 0.0f, " dB");
+    addFloat (l, "compHighMakeup", "Comp High Makeup", 0.0f, 24.0f, 0.0f, " dB");
     addFloat (l, "compRatio", "Comp Ratio", 1.0f, 20.0f, 4.0f, ":1");
     addFloat (l, "compAttack", "Comp Attack", 1.0f, 100.0f, 10.0f, " ms", 0);
     addFloat (l, "compRelease", "Comp Release", 10.0f, 1000.0f, 150.0f, " ms", 0);
-    addFloat (l, "compMakeup", "Comp Makeup", 0.0f, 24.0f, 0.0f, " dB");
+
     addBool  (l, "odOn", "Drive On", false);
     addFloat (l, "odDrive", "Drive", 0.0f, 10.0f, 4.0f);
     addFloat (l, "odTone", "Drive Tone", 0.0f, 10.0f, 5.0f);
     addFloat (l, "odLevel", "Drive Level", -30.0f, 6.0f, -10.0f, " dB");
+
+    // Pre EQ (τύπου ParaEQ MKII Deluxe)
     addBool  (l, "peqOn", "EQ On", false);
-    addFloat (l, "peqLow", "EQ Low", -12.0f, 12.0f, 0.0f, " dB");
-    addFloat (l, "peqMid", "EQ Mid", -12.0f, 12.0f, 0.0f, " dB");
-    addFloat (l, "peqMidFreq", "EQ Mid Freq", 300.0f, 3000.0f, 800.0f, " Hz", 0);
-    addFloat (l, "peqHigh", "EQ High", -12.0f, 12.0f, 0.0f, " dB");
+    // Low band
+    addFreq  (l, "peqLowFreq", "EQ Low Freq", 35.0f, 500.0f, 130.0f, 120.0f);
+    addFloat (l, "peqLow", "EQ Low", -15.0f, 15.0f, 0.0f, " dB");
+    addFloat (l, "peqLowQ", "EQ Low Q", 1.0f, 4.0f, 1.0f, "", 2);
+    // Mid band
+    addFreq  (l, "peqMidFreq", "EQ Mid Freq", 250.0f, 5000.0f, 1100.0f, 800.0f);
+    addFloat (l, "peqMid", "EQ Mid", -15.0f, 15.0f, 0.0f, " dB");
+    addFloat (l, "peqMidQ", "EQ Mid Q", 1.0f, 4.0f, 1.0f, "", 2);
+    // High band
+    addFreq  (l, "peqHighFreq", "EQ High Freq", 1000.0f, 20000.0f, 4500.0f, 3000.0f);
+    addFloat (l, "peqHigh", "EQ High", -15.0f, 15.0f, 0.0f, " dB");
+    addFloat (l, "peqHighQ", "EQ High Q", 1.0f, 4.0f, 1.0f, "", 2);
+    // Φίλτρα και shelves
+    addFreq  (l, "peqHp", "EQ Pre High-Pass", 10.0f, 330.0f, 60.0f, 10.0f);
+    addFloat (l, "peqLowShelf", "EQ Low Shelf", -15.0f, 15.0f, 0.0f, " dB");
+    addFloat (l, "peqHighShelf", "EQ High Shelf", -15.0f, 15.0f, 0.0f, " dB");
+    addFreq  (l, "peqLp", "EQ Pre Low-Pass", 1500.0f, 22000.0f, 6000.0f, 22000.0f);
+    // Boost (δικό του footswitch)
+    addBool  (l, "peqBoostOn", "EQ Boost On", false);
+    addFloat (l, "peqBoost", "EQ Boost", 0.0f, 30.0f, 0.0f, " dB");
 
     // AMP (5150-style)
     addChoice (l, "ampChannel", "Channel",

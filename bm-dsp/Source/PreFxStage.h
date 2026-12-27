@@ -15,14 +15,25 @@ public:
     {
         octOn = a.getRawParameterValue ("octOn"); octDry = a.getRawParameterValue ("octDry");
         octDown = a.getRawParameterValue ("octDown"); octUp = a.getRawParameterValue ("octUp");
+        octFifthDown = a.getRawParameterValue ("octFifthDown"); octFifthUp = a.getRawParameterValue ("octFifthUp");
         compOn = a.getRawParameterValue ("compOn"); compThresh = a.getRawParameterValue ("compThresh");
         compRatio = a.getRawParameterValue ("compRatio"); compAttack = a.getRawParameterValue ("compAttack");
         compRelease = a.getRawParameterValue ("compRelease"); compMakeup = a.getRawParameterValue ("compMakeup");
+        compLowThresh = a.getRawParameterValue ("compLowThresh"); compHighThresh = a.getRawParameterValue ("compHighThresh");
+        compLowMakeup = a.getRawParameterValue ("compLowMakeup"); compHighMakeup = a.getRawParameterValue ("compHighMakeup");
         odOn = a.getRawParameterValue ("odOn"); odDrive = a.getRawParameterValue ("odDrive");
         odTone = a.getRawParameterValue ("odTone"); odLevel = a.getRawParameterValue ("odLevel");
-        peqOn = a.getRawParameterValue ("peqOn"); peqLow = a.getRawParameterValue ("peqLow");
-        peqMid = a.getRawParameterValue ("peqMid"); peqFreq = a.getRawParameterValue ("peqMidFreq");
-        peqHigh = a.getRawParameterValue ("peqHigh");
+
+        peqOn = a.getRawParameterValue ("peqOn");
+        peqLowFreq = a.getRawParameterValue ("peqLowFreq"); peqLow = a.getRawParameterValue ("peqLow");
+        peqLowQ = a.getRawParameterValue ("peqLowQ");
+        peqMidFreq = a.getRawParameterValue ("peqMidFreq"); peqMid = a.getRawParameterValue ("peqMid");
+        peqMidQ = a.getRawParameterValue ("peqMidQ");
+        peqHighFreq = a.getRawParameterValue ("peqHighFreq"); peqHigh = a.getRawParameterValue ("peqHigh");
+        peqHighQ = a.getRawParameterValue ("peqHighQ");
+        peqHp = a.getRawParameterValue ("peqHp"); peqLp = a.getRawParameterValue ("peqLp");
+        peqLowShelf = a.getRawParameterValue ("peqLowShelf"); peqHighShelf = a.getRawParameterValue ("peqHighShelf");
+        peqBoostOn = a.getRawParameterValue ("peqBoostOn"); peqBoost = a.getRawParameterValue ("peqBoost");
     }
 
     void prepare (const juce::dsp::ProcessSpec& s) override
@@ -30,7 +41,6 @@ public:
         sr = s.sampleRate;
         comp.prepare (sr);
         compWasOn = false;
-        makeup.reset (sr, 0.02);  makeup.setCurrentAndTargetValue (dsp_util::dbToLin (compMakeup->load()));
 
         odOs.initProcessing (s.maximumBlockSize);
         odOs.reset();
@@ -45,6 +55,14 @@ public:
         for (int c = 0; c < 2; ++c) { octUpS[c].prepare (sr, 2.0); octDownS[c].prepare (sr, 0.5); }
         octUpLp.lowpass (sr, 6000.0); octDownLp.lowpass (sr, 2500.0);
         octUpLp.reset(); octDownLp.reset();
+        // Καθαρή πέμπτη = 7 ημιτόνια
+        for (int c = 0; c < 2; ++c)
+        {
+            fifthUpS[c].prepare (sr, std::pow (2.0, 7.0 / 12.0));
+            fifthDownS[c].prepare (sr, std::pow (2.0, -7.0 / 12.0));
+        }
+        fifthUpLp.lowpass (sr, 6000.0); fifthDownLp.lowpass (sr, 3500.0);
+        fifthUpLp.reset(); fifthDownLp.reset();
         octWasOn = false;
 
         eq.prepare (sr);
@@ -63,17 +81,20 @@ public:
         if (octOn->load() > 0.5f)
         {
             if (! octWasOn)
-                for (int c = 0; c < 2; ++c) { octUpS[c].reset(); octDownS[c].reset(); }
+                for (int c = 0; c < 2; ++c) { octUpS[c].reset(); octDownS[c].reset(); fifthUpS[c].reset(); fifthDownS[c].reset(); }
             octWasOn = true;
 
             const float dry = octDry->load(), dn = octDown->load(), up = octUp->load();
+            const float dn5 = octFifthDown->load(), up5 = octFifthUp->load();
             for (int c = 0; c < nch; ++c)
                 for (int i = 0; i < n; ++i)
                 {
                     const float x = d[c][i];
                     const float low  = octDownLp.process (octDownS[c].process (x), c);
                     const float high = octUpLp.process (octUpS[c].process (x), c);
-                    d[c][i] = dry * x + dn * low + up * high;
+                    const float low5  = fifthDownLp.process (fifthDownS[c].process (x), c);
+                    const float high5 = fifthUpLp.process (fifthUpS[c].process (x), c);
+                    d[c][i] = dry * x + dn * low + up * high + dn5 * low5 + up5 * high5;
                 }
         }
         else
@@ -87,15 +108,11 @@ public:
             if (! compWasOn) comp.reset();
             compWasOn = true;
 
-            comp.set (compThresh->load(), compRatio->load(), compAttack->load(), compRelease->load());
-            makeup.setTargetValue (dsp_util::dbToLin (compMakeup->load()));
+            const float thresh[3] { compLowThresh->load(), compThresh->load(), compHighThresh->load() };
+            const float gains[3]  { compLowMakeup->load(), compMakeup->load(), compHighMakeup->load() };
 
-            for (int i = 0; i < n; ++i)
-            {
-                const float x = nch > 1 ? 0.5f * (d[0][i] + d[1][i]) : d[0][i];
-                const float g = comp.process (x) * makeup.getNextValue();
-                for (int c = 0; c < nch; ++c) d[c][i] *= g;
-            }
+            comp.set (thresh, gains, compRatio->load(), compAttack->load(), compRelease->load());
+            comp.process (d, nch, n);
         }
         else
         {
@@ -149,7 +166,15 @@ public:
             if (! eqWasOn) eq.reset();
             eqWasOn = true;
 
-            eq.process (d, nch, n, peqLow->load(), peqMid->load(), peqHigh->load(), peqFreq->load());
+            PreEq::Settings s;
+            s.lowFreq = peqLowFreq->load();   s.lowGain = peqLow->load();   s.lowQ = peqLowQ->load();
+            s.midFreq = peqMidFreq->load();   s.midGain = peqMid->load();   s.midQ = peqMidQ->load();
+            s.highFreq = peqHighFreq->load(); s.highGain = peqHigh->load(); s.highQ = peqHighQ->load();
+            s.hpFreq = peqHp->load();         s.lpFreq = peqLp->load();
+            s.lowShelf = peqLowShelf->load(); s.highShelf = peqHighShelf->load();
+            s.boost = peqBoostOn->load() > 0.5f ? peqBoost->load() : 0.0f;
+
+            eq.process (d, nch, n, s);
         }
         else
         {
@@ -163,10 +188,10 @@ private:
     static constexpr int kMaxDelay = 64;
 
     double sr = 44100.0;
-    StudioCompressor comp;
+    MultibandCompressor comp;
     bool compWasOn = false;
     Biquad octDownLp, octUpLp;
-    juce::SmoothedValue<float> makeup, level;
+    juce::SmoothedValue<float> level;
 
     juce::dsp::Oversampling<float> odOs { 2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true };
     TubeScreamer ts[2];
@@ -174,11 +199,16 @@ private:
     int bypassPos = 0, latency = 0;
     bool odWasOn = false;
 
-    OctaveShifter octUpS[2], octDownS[2];
+    OctaveShifter octUpS[2], octDownS[2], fifthUpS[2], fifthDownS[2];
+    Biquad fifthUpLp, fifthDownLp;
     bool octWasOn = false;
     PreEq eq;
     bool eqWasOn = false;
     std::atomic<float> *octOn, *octDry, *octDown, *octUp, *compOn, *compThresh, *compRatio, *compAttack,
                        *compRelease, *compMakeup, *odOn, *odDrive, *odTone, *odLevel,
-                       *peqOn, *peqLow, *peqMid, *peqFreq, *peqHigh;
+                       *peqOn, *peqLowFreq, *peqLow, *peqLowQ, *peqMidFreq, *peqMid, *peqMidQ,
+                       *peqHighFreq, *peqHigh, *peqHighQ, *peqHp, *peqLp, *peqLowShelf, *peqHighShelf,
+                       *peqBoostOn, *peqBoost,
+                       *compLowThresh, *compHighThresh, *compLowMakeup, *compHighMakeup,
+                       *octFifthDown, *octFifthUp;
 };

@@ -13,6 +13,38 @@ private:
             setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
             setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         }
+
+        // Μικρό μαύρο knob, σχεδιασμένο με κώδικα
+        void paint (juce::Graphics& g) override
+        {
+            if (! smallBlack)
+            {
+                juce::Slider::paint (g);
+                return;
+            }
+
+            const auto area = getLocalBounds().toFloat();
+            const float size = juce::jmin (area.getWidth(), area.getHeight()) - 4.0f;
+            const auto k = area.withSizeKeepingCentre (size, size);
+            const float cx = k.getCentreX(), cy = k.getCentreY(), rad = size * 0.5f;
+            const auto rp = getRotaryParameters();
+            const float angle = rp.startAngleRadians
+                              + (float) valueToProportionOfLength (getValue())
+                              * (rp.endAngleRadians - rp.startAngleRadians);
+
+            g.setColour (juce::Colour (0xff050506));
+            g.fillEllipse (k);
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff34343a), cx, k.getY(),
+                                                     juce::Colour (0xff101012), cx, k.getBottom(), false));
+            g.fillEllipse (k.reduced (size * 0.08f));
+
+            juce::Path pointer;
+            pointer.addRoundedRectangle (-1.25f, -rad * 0.86f, 2.5f, rad * 0.5f, 1.25f);
+            g.setColour (juce::Colours::white);
+            g.fillPath (pointer, juce::AffineTransform::rotation (angle).translated (cx, cy));
+        }
+
+        bool smallBlack = false;
     };
 
 public:
@@ -39,8 +71,8 @@ public:
         addAndMakeVisible (slider);
         addAndMakeVisible (label);
 
-        // τα HP/LP δείχνουν τη συχνότητα όσο τα γυρνάς
-        if (id == "geqHp" || id == "geqLp")
+        // τα HP/LP και το Pre EQ δείχνουν την τιμή όσο τα γυρνάς
+        if (id == "geqHp" || id == "geqLp" || id.startsWith ("peq"))
             slider.setPopupDisplayEnabled (true, true, nullptr);
 
         if (toggleId)
@@ -56,6 +88,12 @@ public:
                 std::make_unique<APVTS::ButtonAttachment> (
                     a, toggleId, *toggle);
         }
+    }
+
+    void setSmallBlack()
+    {
+        slider.smallBlack = true;
+        slider.repaint();
     }
 
     void setFixedRotarySize (int size)
