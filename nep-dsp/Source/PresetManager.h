@@ -3,7 +3,7 @@
 #include <functional>
 #include "Stage.h"
 
-// Presets: αρχεία .gcpreset στο Documents/GuitarChain/Presets
+// Presets: αρχεία .gcpreset στο Documents/TZA-AMP/Presets
 class PresetManager
 {
 public:
@@ -56,7 +56,7 @@ private:
     static juce::File getDir()
     {
         auto d = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-                     .getChildFile ("GuitarChain").getChildFile ("Presets");
+                     .getChildFile ("TZA-AMP").getChildFile ("Presets");
         d.createDirectory();
         return d;
     }

@@ -5,12 +5,6 @@
 #include <BinaryData.h>
 #include "UI/PostFxPage.h"
 
-static juce::Image backgroundImage =
-    juce::ImageCache::getFromMemory (
-        BinaryData::background_png,
-        BinaryData::background_pngSize
-    );
-
 GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
     : AudioProcessorEditor (&p), proc (p), tunerOverlay (p.apvts)
 {
@@ -319,7 +313,9 @@ void GuitarChainEditor::setTunerOpen (bool open)
 // ---------------- Paint / layout ----------------
 void GuitarChainEditor::paint (juce::Graphics& g)
 {
-    // Background image - 1100 x 820
+    // Background image - 1100 x 820 (όχι static: το κρατάει η ImageCache)
+    const auto backgroundImage = juce::ImageCache::getFromMemory (BinaryData::background_png,
+                                                                  BinaryData::background_pngSize);
     if (backgroundImage.isValid())
     {
         g.drawImage (backgroundImage,

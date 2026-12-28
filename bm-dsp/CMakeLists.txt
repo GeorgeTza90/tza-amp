@@ -16,7 +16,7 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(BM_DSP
     COMPANY_NAME "TZA MusicVerse"
     PLUGIN_MANUFACTURER_CODE Gcha
-    PLUGIN_CODE Gc01
+    PLUGIN_CODE Bm01
     FORMATS VST3 AU Standalone
     PRODUCT_NAME "BM DSP"
     IS_SYNTH FALSE

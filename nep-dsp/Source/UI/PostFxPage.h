@@ -5,25 +5,26 @@
 // Η σελίδα Post FX: graphic EQ, modulation, delay, reverb
 inline void buildPostFxPage (Page& page, APVTS& a)
 {
-    static juce::Image graphicEqImage =
+    // Όχι static: οι εικόνες πρέπει να ελευθερώνονται μαζί με το GUI, όχι στο ξεφόρτωμα του DLL.
+    const auto graphicEqImage =
         juce::ImageCache::getFromMemory (
             BinaryData::grapheq_png,
             BinaryData::grapheq_pngSize
         );
 
-    static juce::Image modulationImage =
+    const auto modulationImage =
         juce::ImageCache::getFromMemory (
             BinaryData::modulation_png,
             BinaryData::modulation_pngSize
         );
 
-    static juce::Image delayImage =
+    const auto delayImage =
         juce::ImageCache::getFromMemory (
             BinaryData::delay_png,
             BinaryData::delay_pngSize
         );
 
-    static juce::Image reverbImage =
+    const auto reverbImage =
         juce::ImageCache::getFromMemory (
             BinaryData::reverb_png,
             BinaryData::reverb_pngSize

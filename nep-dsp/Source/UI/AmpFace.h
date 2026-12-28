@@ -113,7 +113,7 @@ public:
         // Channel control — unchanged
         auto chan = panel.removeFromLeft (120);
         channel->setBounds (
-        chan.withSizeKeepingCentre (130, 78).translated (140, -14) // Changable
+        chan.withSizeKeepingCentre (130, 100).translated (140, -14) // Changable
         );
 
         // POWER: αριστερά από τον διακόπτη καναλιών (Changable: απόσταση και μέγεθος)

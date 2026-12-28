@@ -17,7 +17,7 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(NEP_DSP
     COMPANY_NAME "TZA MusicVerse"
     PLUGIN_MANUFACTURER_CODE Gcha
-    PLUGIN_CODE Gc01
+    PLUGIN_CODE Np01
     FORMATS VST3 AU Standalone
     PRODUCT_NAME "NEP DSP"
     IS_SYNTH FALSE
