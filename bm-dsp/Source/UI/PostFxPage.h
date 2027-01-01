@@ -62,6 +62,7 @@ inline void buildPostFxPage (Page& page, APVTS& a)
         m.addChoice (a, "modType", "Type", juce::Colours::white);
         m.addKnob (a, "modRate", "Rate", 94, juce::Colours::white, juce::Colours::black);
         m.addKnob (a, "modDepth", "Depth", 94, juce::Colours::white, juce::Colours::black);
+        m.addKnob (a, "modTone", "Tone", 94, juce::Colours::white, juce::Colours::black);
         m.addKnob (a, "modMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
 
         // DELAY
@@ -70,12 +71,18 @@ inline void buildPostFxPage (Page& page, APVTS& a)
         d.setBackgroundImage (delayImage);
         d.setPostFxOnOffOffsetY (-8);
         d.setPostFxSwitchOffsetY (-18);
+        d.setPostFxOffsetX (-60);   // Changable: πιο αρνητικό = πιο αριστερά
 
         d.addToggle (a, "delayOn", "On", 64, juce::Colours::black, true);
-        d.addChoice (a, "delayDiv", "Sync", juce::Colours::white);
-        d.addKnob (a, "delayTime", "Time", 94, juce::Colours::white, juce::Colours::black);
-        d.addKnob (a, "delayFeedback", "Feedback", 94, juce::Colours::white, juce::Colours::black);
-        d.addKnob (a, "delayMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
+        // Changable: πλάτος κελιών του delay (μικρότερο = πιο κοντά)
+        constexpr int syncW = 88, knobW = 80;
+
+        d.addChoice (a, "delayDiv", "Sync L", juce::Colours::white, syncW);
+        d.addChoice (a, "delayDivR", "Sync R", juce::Colours::white, syncW);
+        d.addKnob (a, "delayTime", "Time", knobW, juce::Colours::white, juce::Colours::black);
+        d.addKnob (a, "delayFeedback", "Feedback", knobW, juce::Colours::white, juce::Colours::black);
+        d.addKnob (a, "delayTone", "Tone", knobW, juce::Colours::white, juce::Colours::black);
+        d.addKnob (a, "delayMix", "Mix", knobW, juce::Colours::white, juce::Colours::black);
         d.addToggle (a, "delayPingPong", "Ping Pong", 64, juce::Colours::black, true);
 
         // REVERB
@@ -89,6 +96,7 @@ inline void buildPostFxPage (Page& page, APVTS& a)
         r.addChoice (a, "reverbType", "Type", juce::Colours::white);
         r.addKnob (a, "reverbSize", "Size", 94, juce::Colours::white, juce::Colours::black);
         r.addKnob (a, "reverbDamp", "Damping", 94, juce::Colours::white, juce::Colours::black);
+        r.addKnob (a, "reverbTone", "Tone", 94, juce::Colours::white, juce::Colours::black);
         r.addKnob (a, "reverbMix", "Mix", 94, juce::Colours::white, juce::Colours::black);
         r.addToggle (a, "shimmerOn", "On", 64, juce::Colours::black, true);
         r.addKnob (a, "shimmerMix", "Shimmer", 94, juce::Colours::white, juce::Colours::black);

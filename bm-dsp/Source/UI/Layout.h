@@ -26,9 +26,10 @@ public:
     }
 
     void addChoice (APVTS& a, const char* id, const char* name,
-                    juce::Colour textColour = juce::Colours::white)
+                    juce::Colour textColour = juce::Colours::white,
+                    int w = 116)
     {
-        add (std::make_unique<ChoiceCtl> (a, id, name, textColour), 116);
+        add (std::make_unique<ChoiceCtl> (a, id, name, textColour), w);
     }
 
     void add (std::unique_ptr<juce::Component> c, int w)
@@ -70,6 +71,12 @@ public:
     void setPostFxSwitchOffsetY (int offset)
     {
         postFxSwitchOffsetY = offset;
+    }
+
+    // Μετατόπιση όλων των στοιχείων της λωρίδας (αρνητικό = αριστερά)
+    void setPostFxOffsetX (int offset)
+    {
+        postFxOffsetX = offset;
     }
 
     // Each POST FX strip has its own independent background image slot.
@@ -135,7 +142,7 @@ public:
                 : 1.0f;
 
             const int actualWidth = juce::jmin (requiredWidth, availableWidth);
-            int x = (getWidth() - actualWidth) / 2;
+            int x = juce::jmax (0, (getWidth() - actualWidth) / 2 + postFxOffsetX);
 
             for (auto& item : items)
             {
@@ -212,6 +219,7 @@ private:
 
     int postFxOnOffOffsetY = 0;
     int postFxSwitchOffsetY = 0;
+    int postFxOffsetX = 0;
 };
 
 class Page : public juce::Component
@@ -307,7 +315,7 @@ public:
 
             const int flexibleHeight = flexibleCount > 0
                 ? juce::jmax (1, (availableHeight - fixedHeight) / flexibleCount)
-                : 0;            
+                : 0;
 
             for (auto& group : groups)
             {

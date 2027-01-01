@@ -7,9 +7,11 @@
 // Shimmer: το σήμα ανεβαίνει μία οκτάβα και μπαίνει σε δικό του μεγάλο reverb
 struct Shimmer
 {
-    static constexpr float kToneHz   = 4500.0f;  // πόσο φωτεινό είναι (πιο χαμηλά = πιο απαλό)
+    static constexpr float kToneHz   = 3800.0f;  // πόσο φωτεινό είναι (πιο χαμηλά = πιο απαλό)
+    static constexpr float kSoftHz   = 5500.0f;  // μαλακώνει την τραχύτητα μετά την οκτάβα
+    static constexpr float kLowCutHz = 250.0f;   // καθαρίζει τη λάσπη πριν την οκτάβα
     static constexpr float kFeedback = 0.25f;    // πόσο "ανεβαίνει" η ουρά. Μην περάσεις το 0.4
-    static constexpr float kGrainMs  = 60.0f;
+    static constexpr float kGrainMs  = 90.0f;    // πιο μεγάλο = πιο ομαλό
 
     void prepare (double rate)
     {
@@ -17,15 +19,17 @@ struct Shimmer
         buf.prepare (0.1 * fs);
         verb.prepare (fs);
         tone.lowpass (fs, kToneHz);
-        verb.set (2, 0.7f, 0.4f);   // Hall, size, damping
+        soft.lowpass (fs, kSoftHz);
+        lowCut.highpass (fs, kLowCutHz);
+        verb.set (2, 0.75f, 0.35f);   // Hall, size, damping
         reset();
     }
 
-    void reset() { buf.reset(); verb.reset(); tone.reset(); phase = 0.0f; last = 0.0f; }
+    void reset() { buf.reset(); verb.reset(); tone.reset(); soft.reset(); lowCut.reset(); phase = 0.0f; last = 0.0f; }
 
     void process (float in, float& outL, float& outR) noexcept
     {
-        buf.push (tone.process (in + kFeedback * std::tanh (last), 0));
+        buf.push (tone.process (lowCut.process (in + kFeedback * std::tanh (last), 0), 0));
 
         // δύο κεφαλές ανάγνωσης με crossfade -> διπλάσια συχνότητα
         const float grain = kGrainMs * 0.001f * (float) fs;
@@ -40,13 +44,13 @@ struct Shimmer
             up += w * w * buf.read (1.0f + (1.0f - p) * grain);
         }
 
-        verb.process (up, outL, outR);
+        verb.process (soft.process (up, 0), outL, outR);
         last = 0.5f * (outL + outR);
     }
 
     DelayBuf buf;
     FdnReverb verb;
-    Biquad tone;
+    Biquad tone, soft, lowCut;
     double fs = 48000.0;
     float phase = 0.0f, last = 0.0f;
 };
