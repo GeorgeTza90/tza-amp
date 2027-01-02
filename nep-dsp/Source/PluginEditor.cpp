@@ -6,7 +6,7 @@
 #include "UI/PostFxPage.h"
 
 GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
-    : AudioProcessorEditor (&p), proc (p), tunerOverlay (p.apvts)
+    : AudioProcessorEditor (&p), proc (p), tunerOverlay (p.apvts), metroOverlay (p.apvts, p.metro)
 {
     setLookAndFeel (&lnf);
     buildPages();
@@ -53,13 +53,13 @@ GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
     for (auto* b : { &tunerBtn, &metroBtn, &settingsBtn }) addAndMakeVisible (*b);
     tunerBtn.setClickingTogglesState (true);
     tunerBtn.onClick = [this] { setTunerOpen (tunerBtn.getToggleState()); };
-    metroBtn.setClickingTogglesState (true);
     metroBtn.onClick = [this]
     {
-        proc.setMetronome (metroBtn.getToggleState());
-        metroBtn.setButtonText (metroBtn.getToggleState() ? "METRONOME  ||" : "METRONOME  >");
+        metroOverlay.setVisible (! metroOverlay.isVisible());
+        metroOverlay.toFront (false);
     };
-    metroBtn.setButtonText ("METRONOME  >");
+    addAndMakeVisible (metroPower);
+    metroPower.onClick = [this] { metroOverlay.setPlaying (metroPower.getToggleState()); };
     settingsBtn.onClick = [this] { showSettings(); };
 
     // Μέγεθος παραθύρου
@@ -74,7 +74,7 @@ GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
 
     bpmSlider.setSliderStyle (juce::Slider::LinearBar);
     bpmSlider.setTextValueSuffix (" BPM");
-    bpmSlider.setColour (juce::Slider::trackColourId, juce::Colour (0xff2a2836));
+    bpmSlider.setColour (juce::Slider::trackColourId, juce::Colour (0xff1a1a1a));
     bpmSlider.setColour (juce::Slider::textBoxTextColourId, juce::Colours::white);
     bpmSlider.setTooltip ("Drag to change tempo");
     addAndMakeVisible (bpmSlider);
@@ -89,6 +89,13 @@ GuitarChainEditor::GuitarChainEditor (GuitarChainProcessor& p)
     addChildComponent (tunerOverlay);
     tunerOverlay.mute.onClick = [this] { proc.setTunerMute (tunerOverlay.mute.getToggleState()); };
 
+    addChildComponent (metroOverlay);
+    metroOverlay.onPlay = [this] (bool on)
+    {
+        proc.setMetronome (on);
+        metroPower.setToggleState (on, juce::dontSendNotification);
+    };
+
     refreshIR();
     setSize (1100, 820);
     tabs[(size_t) currentPage]->setToggleState (true, juce::dontSendNotification);
@@ -100,6 +107,7 @@ GuitarChainEditor::~GuitarChainEditor()
 {
     stopTimer();
     proc.setTunerMute (false);
+    proc.setMetronome (false);
     setLookAndFeel (nullptr);
 }
 
@@ -108,60 +116,14 @@ void GuitarChainEditor::buildPages()
     auto& a = proc.apvts;
     for (auto& pg : pages) pg = std::make_unique<Page>();
 
-    // ---- PRE FX: pedalboard ----
+    // ---- PRE FX: pedalboard ----  (UI/Pedals/)
     {
         auto board = std::make_unique<PedalBoard>();
 
-        board->add (std::make_unique<StompBox> (
-            a, "OCTAVER", juce::Colour (0xff3f6d3a), "octOn",
-            std::vector<StompBox::K> {
-                { "octDry", "Dry" },
-                { "octDown", "Oct -1" },
-                { "octUp", "Oct +1" }
-            },
-            juce::ImageCache::getFromMemory (
-                BinaryData::octaver_png, BinaryData::octaver_pngSize
-            )
-        ));
-
-        board->add (std::make_unique<StompBox> (
-            a, "COMPRESSOR", juce::Colour (0xff3a5f8a), "compOn",
-            std::vector<StompBox::K> {
-                { "compThresh", "Thresh" },
-                { "compRatio", "Ratio" },
-                { "compAttack", "Attack" },
-                { "compRelease", "Release" },
-                { "compMakeup", "Makeup" }
-            },
-            juce::ImageCache::getFromMemory (
-                BinaryData::compressor_png, BinaryData::compressor_pngSize
-            )
-        ));
-
-        board->add (std::make_unique<StompBox> (
-            a, "OVERDRIVE", juce::Colour (0xff3c8a4a), "odOn",
-            std::vector<StompBox::K> {
-                { "odDrive", "Drive" },
-                { "odTone", "Tone" },
-                { "odLevel", "Level" }
-            },
-            juce::ImageCache::getFromMemory (
-                BinaryData::overdrive_png, BinaryData::overdrive_pngSize
-            )
-        ));
-
-        board->add (std::make_unique<StompBox> (
-            a, "EQ", juce::Colour (0xff6a4a8a), "peqOn",
-            std::vector<StompBox::K> {
-                { "peqLow", "Low" },
-                { "peqMid", "Mid" },
-                { "peqMidFreq", "Freq" },
-                { "peqHigh", "High" }
-            },
-            juce::ImageCache::getFromMemory (
-                BinaryData::eq_png, BinaryData::eq_pngSize
-            )
-        ));
+        board->add (std::make_unique<OctaverPedal> (a));
+        board->add (std::make_unique<CompressorPedal> (a));
+        board->add (std::make_unique<OverdrivePedal> (a));
+        board->add (std::make_unique<EqPedal> (a));
 
         pages[0]->setHeader (std::move (board), 430);
     }
@@ -317,22 +279,13 @@ void GuitarChainEditor::paint (juce::Graphics& g)
     const auto backgroundImage = juce::ImageCache::getFromMemory (BinaryData::background_png,
                                                                   BinaryData::background_pngSize);
     if (backgroundImage.isValid())
-    {
-        g.drawImage (backgroundImage,
-                     getLocalBounds().toFloat(),
-                     juce::RectanglePlacement::stretchToFit);
-    }
+        g.drawImage (backgroundImage, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
     else
-    {
         g.fillAll (juce::Colour (0xff09080e));
-    }
 
     // Bottom control bar
-    g.setColour (juce::Colour (0xff050507));
+    g.setColour (juce::Colours::black);
     g.fillRect (getLocalBounds().removeFromBottom (44));
-
-    // Separator line
-    g.setColour (juce::Colour (0xff23212b));
     g.drawHorizontalLine (getHeight() - 44, 0.0f, (float) getWidth());
 
     // Control separators
@@ -352,7 +305,8 @@ void GuitarChainEditor::resized()
         auto f = footer.reduced (16, 8);
         tunerBtn.setBounds (f.removeFromLeft (80)); f.removeFromLeft (14);
         bpmSlider.setBounds (f.removeFromLeft (110).reduced (0, 2)); f.removeFromLeft (14);
-        metroBtn.setBounds (f.removeFromLeft (140)); f.removeFromLeft (14);
+        metroBtn.setBounds (f.removeFromLeft (110)); f.removeFromLeft (6);
+        metroPower.setBounds (f.removeFromLeft (40)); f.removeFromLeft (14);
         settingsBtn.setBounds (f.removeFromLeft (100));
         sizeBox.setBounds (f.removeFromRight (110)); f.removeFromRight (14);   // κάτω δεξιά
         brand.setBounds (f.removeFromRight (140));
@@ -395,6 +349,7 @@ void GuitarChainEditor::resized()
     const auto area = r.reduced (20, 6);
     for (auto& p : pages) p->setBounds (area);
     tunerOverlay.setBounds (area);
+    metroOverlay.setBounds (area);
 }
 
 void GuitarChainEditor::timerCallback()

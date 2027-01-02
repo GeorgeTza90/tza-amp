@@ -1,5 +1,6 @@
 #pragma once
 #include "DelayBuf.h"
+#include "ToneCut.h"
 #include <cmath>
 
 // Chorus / Phaser / Flanger
@@ -16,17 +17,18 @@ struct Modulation
     {
         for (int c = 0; c < 2; ++c)
         {
-            modLine[c].reset(); modFb[c] = 0.0f;
+            modLine[c].reset(); modFb[c] = 0.0f; toneCut[c].reset();
             for (auto& z : apState[c]) z = 0.0f;
         }
     }
 
     // type: 0 chorus, 1 phaser, 2 flanger
-    void process (float* L, float* R, int n, int type, float rateHz, float depth, float mix) noexcept
+    void process (float* L, float* R, int n, int type, float rateHz, float depth, float mix, float tone) noexcept
     {
         const float inc = rateHz / (float) sr;
         const float msToSamp = 0.001f * (float) sr;
         float* d[2] { L, R };
+        for (auto& t : toneCut) t.set (sr, tone);
 
         for (int i = 0; i < n; ++i)
         {
@@ -60,7 +62,7 @@ struct Modulation
                     wet = modLine[c].read (ms * msToSamp);
                     modLine[c].push (x + (type == 2 ? 0.65f * wet : 0.0f));
                 }
-                d[c][i] = x * (1.0f - 0.5f * mix) + wet * 0.5f * mix;
+                d[c][i] = x * (1.0f - 0.5f * mix) + toneCut[c].process (wet) * 0.5f * mix;
             }
             phase += inc; if (phase >= 1.0f) phase -= 1.0f;
         }
@@ -68,6 +70,7 @@ struct Modulation
 
 private:
     DelayBuf modLine[2];
+    ToneCut toneCut[2];
     double sr = 44100.0;
     float phase = 0.0f, modFb[2] {}, apState[2][6] {};
 };

@@ -157,9 +157,21 @@ inline APVTS::ParameterLayout createParameterLayout()
     addFloat (l, "geq11", "EQ 12k", -12.0f, 12.0f, 0.0f, " dB");
     addFreq  (l, "geqHp", "EQ High-Pass", 20.0f, 500.0f, 100.0f, 20.0f);
     addFreq  (l, "geqLp", "EQ Low-Pass", 2000.0f, 20000.0f, 7000.0f, 20000.0f);
-    addChoice (l, "delayDiv", "Delay Sync", { "Off", "1/4", "1/8.", "1/8", "1/8T" }, 0);
+    // Η σειρά εδώ πρέπει να ταιριάζει με τον πίνακα beats στο PostFxStage.h
+    const juce::StringArray divs { "Off",
+                                   "1/1", "1/1.", "1/1T",
+                                   "1/2", "1/2.", "1/2T",
+                                   "1/4", "1/4.", "1/4T",
+                                   "1/8", "1/8.", "1/8T" };
+    addChoice (l, "delayDiv", "Delay Sync L", divs, 0);
+    addChoice (l, "delayDivR", "Delay Sync R", divs, 0);
     addBool  (l, "shimmerOn", "Shimmer On", false);
     addFloat (l, "shimmerMix", "Shimmer Mix", 0.0f, 1.0f, 0.35f, "", 2);
+
+    // Tone (high cut) στα Post FX: 1 = τελείως ανοιχτό
+    addFloat (l, "modTone", "Mod Tone", 0.0f, 1.0f, 1.0f, "", 2);
+    addFloat (l, "delayTone", "Delay Tone", 0.0f, 1.0f, 1.0f, "", 2);
+    addFloat (l, "reverbTone", "Reverb Tone", 0.0f, 1.0f, 1.0f, "", 2);
 
     return l;
 }

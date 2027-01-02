@@ -6,10 +6,10 @@ using APVTS = juce::AudioProcessorValueTreeState;
 
 namespace Ui
 {
-    const juce::Colour bg     { 0xff0b0a10 };
-    const juce::Colour panel  { 0xff1a1822 };
+    const juce::Colour bg     { 0xff0a100c };
+    const juce::Colour panel  { 0xff18221a};
     const juce::Colour accent { 0x80ffffff };
-    const juce::Colour dim    { 0xff8b8f9a };
+    const juce::Colour dim    { 0xff8b9a8d };
     inline juce::Font font (float h, bool bold = false)
     {
         return juce::Font (juce::FontOptions (h, bold ? juce::Font::bold : juce::Font::plain));

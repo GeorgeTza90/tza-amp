@@ -9,7 +9,7 @@ public:
     {
         setColour (juce::ResizableWindow::backgroundColourId, Ui::bg);
         setColour (juce::Label::textColourId, juce::Colours::white);
-        setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xffd8d8e0));
+        setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xffd8e0d9));
         setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
         setColour (juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
         setColour (juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
@@ -17,13 +17,13 @@ public:
         setColour (juce::TextButton::textColourOffId, juce::Colour (0xffd0d0d8));
         setColour (juce::TextButton::textColourOnId, Ui::accent);
         setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff202c28));
-        setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff34313f));
+        setColour (juce::ComboBox::outlineColourId, juce::Colour (0xff313f38));
         setColour (juce::ComboBox::textColourId, juce::Colours::white);
         setColour (juce::ComboBox::arrowColourId, Ui::dim);
-        setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1a1822));
+        setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff18221d));
         setColour (juce::PopupMenu::textColourId, juce::Colours::white);
         setColour (juce::PopupMenu::highlightedBackgroundColourId, Ui::accent.darker (0.4f));
-        setColour (juce::AlertWindow::backgroundColourId, juce::Colour (0xff1a1822));
+        setColour (juce::AlertWindow::backgroundColourId, juce::Colour (0xff18221c));
         setColour (juce::AlertWindow::textColourId, juce::Colours::white);
     }
 
@@ -55,17 +55,17 @@ public:
         );
 
         // Off: σκούρο, On: γκριζόασπρο. Και στα δύο γκρι περίγραμμα.
-        g.setColour (on ? juce::Colour (0xffd6d6dc) : juce::Colour (0xff25232b));
+        g.setColour (on ? juce::Colour (0xffd6dcd8) : juce::Colour (0xff232b28));
         g.fillRoundedRectangle (pill, h / 2.0f);
 
-        g.setColour (juce::Colour (0xff8b8f9a));   // χρώμα περιγράμματος
+        g.setColour (juce::Colour (0xff8b9a92));   // χρώμα περιγράμματος
         g.drawRoundedRectangle (pill, h / 2.0f, 1.2f);
 
         const float tx = on
             ? pill.getRight() - h + 2.0f
             : pill.getX() + 2.0f;
 
-        const juce::Colour thumbColour = on ? juce::Colour (0xff25232b)
+        const juce::Colour thumbColour = on ? juce::Colour (0xff232b27)
                                             : juce::Colours::white;
 
         g.setColour (thumbColour.withAlpha (hl ? 1.0f : 0.92f));
@@ -100,7 +100,7 @@ public:
 
         juce::Path track;
         track.addCentredArc (c.x, c.y, ringR, ringR, 0.0f, startA, endA, true);
-        g.setColour (juce::Colour (0xff3b3e49));
+        g.setColour (juce::Colour (0xff3b4941));
         g.strokePath (track, juce::PathStrokeType (2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         juce::Path val;
         val.addCentredArc (c.x, c.y, ringR, ringR, 0.0f, startA, ang, true);
@@ -109,9 +109,9 @@ public:
 
         const float bodyR = ringR - 6.0f;
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xff323b36), c.x - bodyR * 0.5f, c.y - bodyR * 0.7f,
-                                                 juce::Colour (0xff202e26), c.x + bodyR * 0.6f, c.y + bodyR, false));
+                                                 juce::Colour (0xff171e1a), c.x + bodyR * 0.6f, c.y + bodyR, false));
         g.fillEllipse (c.x - bodyR, c.y - bodyR, bodyR * 2.0f, bodyR * 2.0f);
-        g.setColour (juce::Colour (0xff0d0d10));
+        g.setColour (juce::Colour (0xff0d100e));
         g.drawEllipse (c.x - bodyR, c.y - bodyR, bodyR * 2.0f, bodyR * 2.0f, 1.2f);
 
         juce::Path p;

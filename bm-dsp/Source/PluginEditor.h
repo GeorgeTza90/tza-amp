@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "UiComponents.h"
+#include "UI/MetronomeOverlay.h"
 
 class GuitarChainEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -42,12 +43,14 @@ private:
 
     // footer
     juce::TextButton tunerBtn { "TUNER" }, metroBtn { "METRONOME" }, settingsBtn { "SETTINGS" };
+    juce::ToggleButton metroPower;   // On/Off μετρονόμου
     juce::ComboBox sizeBox;   // Small / Medium / Large
     juce::Slider bpmSlider;
     std::unique_ptr<APVTS::SliderAttachment> bpmAttach;
     juce::Label brand;
 
     TunerOverlay tunerOverlay;
+    MetronomeOverlay metroOverlay;
     int tick = 0;
 
     IRSlotView* irA = nullptr;

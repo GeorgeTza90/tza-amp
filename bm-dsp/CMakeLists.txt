@@ -57,6 +57,7 @@ juce_add_binary_data(BM_DSP_Assets
         Assets/modulation.png
         Assets/delay.png
         Assets/reverb.png
+        Assets/tuner.png
 )
 
 target_link_libraries(BM_DSP PRIVATE BM_DSP_Assets)

@@ -58,6 +58,7 @@ juce_add_binary_data(NEP_DSP_Assets
         Assets/modulation.png
         Assets/delay.png
         Assets/reverb.png
+        Assets/tuner.png
 )
 
 target_link_libraries(NEP_DSP PRIVATE NEP_DSP_Assets)

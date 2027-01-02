@@ -18,7 +18,7 @@ public:
         const auto icon = b.withTrimmedBottom (12.0f).withSizeKeepingCentre (40.0f, 40.0f);
         g.saveState();
         g.addTransform (juce::AffineTransform::translation (icon.getX(), icon.getY()));
-        g.setColour (on ? juce::Colours::white : (hl ? juce::Colour (0xffc8c8d0) : Ui::dim));
+        g.setColour (on ? juce::Colours::white : (hl ? juce::Colour (0xffc8c8d0) : juce::Colour (0xff837a94)));
         const juce::PathStrokeType st (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
         switch (kind)
         {

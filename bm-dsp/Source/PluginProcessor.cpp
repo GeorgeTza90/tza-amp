@@ -56,7 +56,7 @@ void GuitarChainProcessor::prepareToPlay (double sr, int bs)
     }
     setLatencySamples (latency);
     restoreIRs();
-    metroCounter = 0.0; metroBeat = -1;
+    metro.reset();
 }
 
 void GuitarChainProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -99,26 +99,8 @@ void GuitarChainProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
 
     if (tunerMuted.load()) buffer.clear();
 
-    if (metroOn.load())
-    {
-        const double spb = currentSampleRate * 60.0 / (double) juce::jmax (1.0f, metroBpm->load());
-        const float decay = std::exp (-1.0f / (0.02f * (float) currentSampleRate));
-        for (int i = 0; i < n; ++i)
-        {
-            if (metroCounter <= 0.0)
-            {
-                metroCounter += spb; clickEnv = 1.0f; clickPhase = 0.0;
-                metroBeat = (metroBeat + 1) % 4;
-            }
-            metroCounter -= 1.0;
-            const double f = metroBeat == 0 ? 1500.0 : 1000.0;
-            const float s = (float) std::sin (clickPhase) * clickEnv * 0.2f;
-            clickPhase += 2.0 * juce::MathConstants<double>::pi * f / currentSampleRate;
-            clickEnv *= decay;
-            for (int c = 0; c < buffer.getNumChannels(); ++c) buffer.getWritePointer (c)[i] += s;
-        }
-    }
-    else { metroCounter = 0.0; metroBeat = -1; clickEnv = 0.0f; }
+    if (metroOn.load()) metro.process (buffer, currentSampleRate, metroBpm->load());
+    else                metro.reset();
 
     float pk = 0.0f;
     for (int c = 0; c < buffer.getNumChannels(); ++c)

@@ -5,6 +5,7 @@
 #include "CabStage.h"
 #include "DSP/Global/Doubler.h"
 #include "PresetManager.h"
+#include "Metronome.h"
 
 class GuitarChainProcessor : public juce::AudioProcessor
 {
@@ -44,6 +45,7 @@ public:
     float takeOutPeak() { return outPeak.exchange (0.0f); }
     void setTunerMute (bool m) { tunerMuted.store (m); }
     void setMetronome (bool on) { metroOn.store (on); }
+    Metronome metro;
 
     APVTS apvts;
     PresetManager presets { apvts, [this] { restoreIRs(); } };
@@ -73,9 +75,6 @@ private:
 
     std::atomic<float> inPeak { 0.0f }, outPeak { 0.0f };
     std::atomic<bool> tunerMuted { false }, metroOn { false };
-    double metroCounter = 0.0, clickPhase = 0.0;
-    float clickEnv = 0.0f;
-    int metroBeat = -1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GuitarChainProcessor)
 };
